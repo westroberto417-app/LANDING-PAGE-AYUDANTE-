@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'WESTesteban@gmail.com'
+        || request.auth.token.email == 'westesteban@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRole(role) {
+      return role is string && role in [
+        'Pastor / Predicador',
+        'Maestro de EBD',
+        'Líder de Célula / Jóvenes',
+        'Estudiante Bíblico',
+        'Creyente autodidacta'
+      ];
+    }
+
+    function isValidStatus(status) {
+      return status is string && status in [
+        'pendiente',
+        'contactado',
+        'aprobado',
+        'rechazado'
+      ];
+    }
+
+    function isValidAccessRequest(data) {
+      return data.keys().hasAll(['name', 'email', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name',
+          'email',
+          'whatsapp',
+          'role',
+          'church',
+          'notes',
+          'status',
+          'adminNotes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 120
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isValidRole(data.role)
+        && isValidStatus(data.status)
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 40))
+        && (!('church' in data) || (data.church is string && data.church.size() <= 140))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 800))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isAdmin() && isValidId(adminId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdmin(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    match /accessRequests/{requestId} {
+      allow get: if isAdmin() && isValidId(requestId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(requestId)
+        && isValidAccessRequest(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().status == 'pendiente'
+            && (!('adminNotes' in incoming()) || incoming().adminNotes == '')
+          )
+        );
+
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidAccessRequest(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'email',
+          'whatsapp',
+          'role',
+          'church',
+          'notes',
+          'status',
+          'adminNotes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+  }
+}

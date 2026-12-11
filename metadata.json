@@ -1,0 +1,6 @@
+{
+  "name": "Ayudante del Predicador",
+  "description": "Biblioteca de estudio bíblico, comparación de traducciones, contexto histórico, sabiduría visual y preparación homilética 100% basada en las Escrituras canónicas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

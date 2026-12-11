@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "AccessRequest": {
+      "title": "Solicitud de Acceso",
+      "description": "Registro de contacto y solicitud de acceso enviada desde la página principal de Ayudante del Predicador.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nombre y apellido del solicitante",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo electrónico (preferiblemente cuenta de Google)",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "Número de teléfono o WhatsApp de contacto opcional",
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "description": "Servicio o perfil ministerial del solicitante",
+          "enum": [
+            "Pastor / Predicador",
+            "Maestro de EBD",
+            "Líder de Célula / Jóvenes",
+            "Estudiante Bíblico",
+            "Creyente autodidacta"
+          ]
+        },
+        "church": {
+          "type": "string",
+          "description": "Congregación o ministerio opcional",
+          "maxLength": 140
+        },
+        "notes": {
+          "type": "string",
+          "description": "Comentario o consulta breve del solicitante",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado de gestión de la solicitud",
+          "enum": [
+            "pendiente",
+            "contactado",
+            "aprobado",
+            "rechazado"
+          ]
+        },
+        "adminNotes": {
+          "type": "string",
+          "description": "Notas internas de seguimiento del administrador",
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor al crear la solicitud"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor en la última actualización"
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Administrador Autorizado",
+      "description": "Registro de administradores autorizados para gestionar contactos y solicitudes de acceso.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo electrónico verificado del administrador",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nombre visible del administrador",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de alta del administrador"
+        }
+      },
+      "required": [
+        "email",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/accessRequests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/AccessRequest"
+      },
+      "description": "Solicitudes de acceso enviadas por interesados desde la landing page y administradas por el propietario."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Administradores autorizados además del propietario principal."
+    }
+  }
+}
